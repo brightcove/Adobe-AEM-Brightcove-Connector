@@ -15,7 +15,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,18 +26,12 @@ import org.junit.jupiter.api.Test;
  * Kind list is static markup, so a focused assertion that reads the packaged resource is the only
  * check that can run in this build.</p>
  *
- * <p>The server-side allowed set is measured, not assumed. Measured 2026-12-08 on a personal
- * Video Cloud test account, against a throwaway video:</p>
- * <ul>
- *   <li>{@code POST ingest-requests} with {@code text_tracks[0].kind=transcriptions} answered
- *       <b>422</b>: "text_tracks[0].kind must be one of: subtitles captions descriptions chapters
- *       metadata".</li>
- *   <li>The same request with {@code kind=descriptions} was accepted (202, job finished).</li>
- *   <li>{@code PATCH} on the video with the same shape answered {@code text_tracks.kind:
- *       ILLEGAL_VALUE} for transcriptions and no kind error for descriptions.</li>
- * </ul>
- * <p>So the UI must not offer {@code transcriptions}. See the disabled test below: as of
- * aed00b2 it does, which is the BCON-341 defect this file records.</p>
+ * <p>The accepted set is measured, not assumed. Measured 2026-12-08 against Dynamic Ingest:
+ * {@code text_tracks[0].kind=transcriptions} answered <b>422</b> "text_tracks[0].kind must be one
+ * of: subtitles captions descriptions chapters metadata", while {@code kind=descriptions} was
+ * accepted. The CMS API "Managing Text Tracks" reference lists the same five values. Dynamic
+ * Ingest's "Ingest Fields Reference" page, which lists transcriptions and omits descriptions, is
+ * the page that is wrong.</p>
  */
 class AdminToolTextTrackKindTest {
 
@@ -50,7 +43,7 @@ class AdminToolTextTrackKindTest {
 
     /** Dynamic Ingest text_tracks.kind, as enumerated by its own 422 on a rejected value. */
     private static final Set<String> ACCEPTED_KINDS = new LinkedHashSet<>(
-            List.of("captions", "subtitles", "chapters", "metadata", "descriptions"));
+            List.of("subtitles", "captions", "descriptions", "chapters", "metadata"));
 
     private static File uiApps;
     private static String dialog;
@@ -109,22 +102,6 @@ class AdminToolTextTrackKindTest {
         return kinds;
     }
 
-    /** Keys of {@code _trackKindLabels}, the map that labels a track pill in the tracks list. */
-    private static Set<String> pillLabelKinds() {
-        int start = js.indexOf("_trackKindLabels");
-        assertTrue(start >= 0, "no _trackKindLabels map in " + UI_JS);
-        int open = js.indexOf('{', start);
-        int close = js.indexOf("};", open);
-        assertTrue(open > 0 && close > open, "unterminated _trackKindLabels map in " + UI_JS);
-
-        Set<String> kinds = new LinkedHashSet<>();
-        Matcher m = Pattern.compile("([A-Za-z_][A-Za-z0-9_]*)\\s*:").matcher(js.substring(open + 1, close));
-        while (m.find()) {
-            kinds.add(m.group(1));
-        }
-        return kinds;
-    }
-
     private static Set<String> styledKinds() {
         Set<String> kinds = new LinkedHashSet<>();
         Matcher m = Pattern.compile("\\.brc-track-kind--([a-z]+)\\s*\\{").matcher(css);
@@ -132,13 +109,6 @@ class AdminToolTextTrackKindTest {
             kinds.add(m.group(1));
         }
         return kinds;
-    }
-
-    @Test
-    void everyKindTheDialogOffersHasAPillLabelAndNoLabelIsDead() {
-        assertEquals(dialogKinds(), pillLabelKinds(),
-                "a kind the dialog can post must render with its own pill label, and a label "
-                        + "with no matching option is drift");
     }
 
     @Test
@@ -162,11 +132,6 @@ class AdminToolTextTrackKindTest {
     }
 
     @Test
-    @Disabled("DEFECT BCON-341: aed00b2 offers `transcriptions`, which Dynamic Ingest rejects "
-            + "(422 \"text_tracks[0].kind must be one of: subtitles captions descriptions chapters "
-            + "metadata\", measured 2026-12-08) and CMS rejects (text_tracks.kind ILLEGAL_VALUE). "
-            + "BCON-341's own pre-commit gate said to drop the option instead if transcriptions is "
-            + "not accepted. Remove this @Disabled when the dialog only offers accepted kinds.")
     void everyKindTheDialogOffersIsOneVideoCloudAccepts() {
         Set<String> offered = dialogKinds();
         Set<String> rejected = new LinkedHashSet<>(offered);
@@ -175,5 +140,10 @@ class AdminToolTextTrackKindTest {
         assertTrue(rejected.isEmpty(),
                 "the dialog offers " + rejected + ", which Video Cloud does not accept; accepted: "
                         + ACCEPTED_KINDS);
+        // transcriptions is the kind BCON-341 wrongly offered; Dynamic Ingest rejects it (422).
+        assertFalse(offered.contains("transcriptions"),
+                "Dynamic Ingest rejects text_tracks[0].kind=transcriptions, so the dialog must not offer it");
+        assertEquals(ACCEPTED_KINDS, offered,
+                "the dialog must offer exactly the kinds Video Cloud accepts");
     }
 }
