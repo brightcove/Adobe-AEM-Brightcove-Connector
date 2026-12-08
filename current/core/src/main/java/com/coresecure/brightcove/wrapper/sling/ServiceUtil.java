@@ -758,7 +758,10 @@ public class ServiceUtil {
                 }
             } catch (Exception e) {
                 LOGGER.error(e.getClass().getName(), e);
-                result.put(Constants.ERROR, e.getStackTrace()[0].getMethodName());
+                // ⚠️ BCON-339: name the exception class, not a stack frame. e.getStackTrace()[0]
+                // on a trace-less throwable threw AIOOBE out of this catch, which the outer catch
+                // swallowed, skipping the deleteVideo below and leaking the video just created.
+                result.put(Constants.ERROR, "createVideoS3 " + e.getClass().getSimpleName());
                 brAPI.cms.deleteVideo(newVideoId);
             }
             LOGGER.trace(Constants.RESULT_LOG_TMPL, LogRedactor.body(String.valueOf(result)));
