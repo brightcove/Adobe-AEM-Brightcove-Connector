@@ -2130,6 +2130,17 @@ function _languageDisplay(srclang) {
     return srclang;
 }
 
+// BCON-341: Dynamic Ingest's text_tracks.kind values are captions, subtitles,
+// chapters, metadata and transcriptions. Pills show a friendlier label for the
+// ones that differ from a capitalised kind; anything else falls back to that.
+var _trackKindLabels = {
+    captions: 'Captions',
+    subtitles: 'Subtitles',
+    chapters: 'Chapters',
+    metadata: 'Metadata',
+    transcriptions: 'Transcript'
+};
+
 // BCON-187: render the TEXT TRACKS section as pill rows under its own
 // section header (was an unstyled table jammed into ACTIONS, above the
 // upload button). Hides the section entirely when there are no tracks.
@@ -2144,7 +2155,7 @@ function renderTextTracksSection(tracks, videoId) {
     tracks.forEach(function(t) {
         var label = t.label || _languageDisplay(t.srclang) || t.srclang || 'Untitled';
         var kind = (t.kind || 'subtitles').toLowerCase();
-        var kindDisplay = kind.charAt(0).toUpperCase() + kind.slice(1);
+        var kindDisplay = _trackKindLabels[kind] || (kind.charAt(0).toUpperCase() + kind.slice(1));
         var $row = $('<div class="brc-track-row">');
         $row.append($('<span class="brc-track-label">').text(label));
         $row.append($('<span class="brc-track-kind">').addClass('brc-track-kind--' + kind).text(kindDisplay));
@@ -2788,38 +2799,9 @@ function uploadtrack()
         {value: "zh-TW", content : {textContent: 'zh-TW'}}
     ];
 
-    var kind_options = [
-        {
-            value: "subtitles",
-            content : {
-                textContent: 'Subtitles'
-            }
-        },
-        {
-            value: "descriptions",
-            content : {
-                textContent: 'Description'
-            }
-        },
-        {
-            value: "chapters",
-            content : {
-                textContent: 'Chapters'
-            }
-        },
-        {
-            value: "metadata",
-            content : {
-                textContent: 'Metadata'
-            }
-        },
-        {
-            value: "captions",
-            content : {
-                textContent: 'Captions'
-            }
-        }
-    ];
+    // BCON-341: the Kind list lives in brightcoveadmin.html (#uttKind), which is the
+    // single source of truth. A duplicate `kind_options` array sat here, unreferenced
+    // and drifting (it still offered `descriptions`), so it was deleted.
 
     // Build language options list once
     if (!_uttLanguageOptions) {
