@@ -160,6 +160,26 @@ class ServiceUtilCreateAssetS3FailureTest {
     }
 
     @Test
+    void createVideoS3StatesSentFalseOnTheInnerCatch() {
+        // BCON-339: the inner catch used to leave SENT unset. Absent already reads as false at every
+        // caller, so this path was benign, but on the post-upload path SENT was put true before the
+        // throw and the catch then deleted the video, so an unset SENT reported success for a video
+        // that no longer existed. The catch must state SENT=false, not rely on it being absent.
+        ObjectNode created = JsonNodeFactory.instance.objectNode();
+        created.put(Constants.ID, NEW_VIDEO);
+        when(cms.createVideo(any(Video.class))).thenReturn(created);
+        when(cms.getIngestURL(eq(NEW_VIDEO), anyString()))
+                .thenThrow(new IllegalStateException("ingest url lookup failed"));
+
+        ObjectNode result = serviceUtil.createVideoS3(new Video("asset.mp4"), "asset.mp4", payload());
+
+        assertTrue(result.has(Constants.SENT), "the failure must state SENT explicitly: " + result);
+        assertFalse(result.get(Constants.SENT).asBoolean(),
+                "a failed upload that deleted the video must not report SENT=true: " + result);
+        assertTrue(result.has(Constants.ERROR), "expected the failure path: " + result);
+    }
+
+    @Test
     void createVideoS3LeavesTheVideoAloneWhenTheCreateItselfFails() {
         // createVideo answered without an id: nothing was created, so nothing may be deleted.
         when(cms.createVideo(any(Video.class))).thenReturn(JsonNodeFactory.instance.objectNode());

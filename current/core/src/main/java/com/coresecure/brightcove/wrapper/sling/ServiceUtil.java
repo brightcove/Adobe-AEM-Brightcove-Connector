@@ -761,6 +761,11 @@ public class ServiceUtil {
                 // ⚠️ BCON-339: name the exception class, not a stack frame. e.getStackTrace()[0]
                 // on a trace-less throwable threw AIOOBE out of this catch, which the outer catch
                 // swallowed, skipping the deleteVideo below and leaking the video just created.
+                // ⚠️ BCON-339: SENT must be false here, not merely absent. If the throw came from
+                // the else branch above, SENT was already put true (the S3 PUT succeeded) and this
+                // catch deletes the video anyway; leaving it true would report success for a
+                // video that no longer exists.
+                result.put(Constants.SENT, false);
                 result.put(Constants.ERROR, "createVideoS3 " + e.getClass().getSimpleName());
                 brAPI.cms.deleteVideo(newVideoId);
             }
