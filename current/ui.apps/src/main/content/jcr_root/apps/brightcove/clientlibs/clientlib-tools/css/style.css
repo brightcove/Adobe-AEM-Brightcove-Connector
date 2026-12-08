@@ -3212,8 +3212,7 @@ body.brc-mtf-open {
   color: #6b7280;
 }
 
-/* BCON-341: `transcriptions` replaced the invalid `descriptions` kind. */
-.brc-track-kind--transcriptions {
+.brc-track-kind--descriptions {
   background: #ede9fe;
   color: #5b21b6;
 }
