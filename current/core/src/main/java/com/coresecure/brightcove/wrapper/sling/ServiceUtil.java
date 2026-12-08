@@ -793,8 +793,9 @@ public class ServiceUtil {
         } catch (Exception e) {
             LOGGER.error(e.getClass().getName(), e);
             result.put(Constants.SENT, false);
-            result.put(Constants.ERROR, e.getStackTrace()[0].getMethodName());
-            brAPI.cms.deleteVideo(newVideoId);
+            result.put(Constants.ERROR, "createAssetS3 " + e.getClass().getSimpleName());
+            // ⚠️ BCON-339: unlike createVideoS3, this helper is only ever called with the id of an
+            // EXISTING video, so a failure here must never delete it.
         }
 
         return result;
