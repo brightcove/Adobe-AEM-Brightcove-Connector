@@ -758,7 +758,15 @@ public class ServiceUtil {
                 }
             } catch (Exception e) {
                 LOGGER.error(e.getClass().getName(), e);
-                result.put(Constants.ERROR, e.getStackTrace()[0].getMethodName());
+                // ⚠️ BCON-339: name the exception class, not a stack frame. e.getStackTrace()[0]
+                // on a trace-less throwable threw AIOOBE out of this catch, which the outer catch
+                // swallowed, skipping the deleteVideo below and leaking the video just created.
+                // ⚠️ BCON-339: SENT must be false here, not merely absent. If the throw came from
+                // the else branch above, SENT was already put true (the S3 PUT succeeded) and this
+                // catch deletes the video anyway; leaving it true would report success for a
+                // video that no longer exists.
+                result.put(Constants.SENT, false);
+                result.put(Constants.ERROR, "createVideoS3 " + e.getClass().getSimpleName());
                 brAPI.cms.deleteVideo(newVideoId);
             }
             LOGGER.trace(Constants.RESULT_LOG_TMPL, LogRedactor.body(String.valueOf(result)));
@@ -793,8 +801,9 @@ public class ServiceUtil {
         } catch (Exception e) {
             LOGGER.error(e.getClass().getName(), e);
             result.put(Constants.SENT, false);
-            result.put(Constants.ERROR, e.getStackTrace()[0].getMethodName());
-            brAPI.cms.deleteVideo(newVideoId);
+            result.put(Constants.ERROR, "createAssetS3 " + e.getClass().getSimpleName());
+            // ⚠️ BCON-339: unlike createVideoS3, this helper is only ever called with the id of an
+            // EXISTING video, so a failure here must never delete it.
         }
 
         return result;

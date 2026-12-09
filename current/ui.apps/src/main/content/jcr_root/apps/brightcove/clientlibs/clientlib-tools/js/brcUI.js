@@ -2788,38 +2788,7 @@ function uploadtrack()
         {value: "zh-TW", content : {textContent: 'zh-TW'}}
     ];
 
-    var kind_options = [
-        {
-            value: "subtitles",
-            content : {
-                textContent: 'Subtitles'
-            }
-        },
-        {
-            value: "descriptions",
-            content : {
-                textContent: 'Description'
-            }
-        },
-        {
-            value: "chapters",
-            content : {
-                textContent: 'Chapters'
-            }
-        },
-        {
-            value: "metadata",
-            content : {
-                textContent: 'Metadata'
-            }
-        },
-        {
-            value: "captions",
-            content : {
-                textContent: 'Captions'
-            }
-        }
-    ];
+    // The text track Kind list is the <select id="uttKind"> in brightcoveadmin.html: it is the single source of truth.
 
     // Build language options list once
     if (!_uttLanguageOptions) {
